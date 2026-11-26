@@ -1,0 +1,147 @@
+---
+title: "ST 558 Final Project - Modeling"
+author: "Emily Surrell"
+date: 12/3/2026
+format: html
+---
+
+## Introduction
+
+For this project, we will be looking at CDC data about Assisted Reproductive Technology (ART). This data provides information about fertility clinics across the United States in the years 2020-2022. Links to download each year of the data are provided below:
+
+- [2020 data](https://data.cdc.gov/Assisted-Reproductive-Technology-ART-/2020-Final-Assisted-Reproductive-Technology-ART-Se/92ri-yjps/about_data)
+- [2021 data](https://data.cdc.gov/Assisted-Reproductive-Technology-ART-/2021-Final-Assisted-Reproductive-Technology-ART-Se/ui6g-vumy/about_data)
+- [2022 data](https://data.cdc.gov/Assisted-Reproductive-Technology-ART-/2022-Final-Assisted-Reproductive-Technology-ART-Se/ix4g-rt8v/about_data)
+
+##  Data Cleaning
+
+### Libraries
+
+First, load in all required libraries.
+
+```{r}
+library(tidyverse)
+library(dplyr)
+```
+
+### Read in Data
+
+Read in each year of data and stack together into one data set.
+
+```{r}
+rawdata2020 <- read_csv("data/2020_Final_Assisted_Reproductive_Technology_(ART)_Services_and_Profiles_20261024.csv")
+
+rawdata2021 <- read_csv("data/2021_Final_Assisted_Reproductive_Technology_(ART)_Services_and_Profiles_20261024.csv")
+
+rawdata2022 <- read_csv("data/2022_Final_Assisted_Reproductive_Technology_(ART)_Services_and_Profiles_20261024.csv")
+
+rawdata <- bind_rows(rawdata2020, rawdata2021, rawdata2022)
+
+#view data
+rawdata
+```
+
+### Data Cleaning
+
+Validate that the variable `Topic` is "Clinic Services & Profile" and the variable `TopicId` is "TOP01" for all 17,012 records in the raw data, so these variables can be dropped.
+
+```{r}
+table(rawdata$Topic)
+table(rawdata$TopicId)
+
+rawdata |>
+  select(-c("Topic", "TopicId"))
+```
+
+Remove summary rows from the data that do not correspond to a specific clinic.
+
+```{r}
+#view records to drop
+rawdata |>
+  select(-c("Topic", "TopicId")) |>
+  filter(is.na(LocationAbbr))
+
+#view records to keep
+rawdata |>
+  select(-c("Topic", "TopicId")) |>
+  filter(!is.na(LocationAbbr))
+```
+
+Replace \* values with *NA*.
+
+```{r}
+rawdata |>
+  select(-c("Topic", "TopicId")) |>
+  filter(!is.na(LocationAbbr)) |>
+  filter(Data_Value == "*") |> #for testing
+  mutate(Data_Value = replace_values(Data_Value, from = "*", to = NA)) |>
+  select(c("SubTopic", "Data_Value")) #for testing
+```
+
+Save the cleaned data up to this point (still long).
+
+```{r}
+longdata <- rawdata |>
+  select(-c("Topic", "TopicId")) |>
+  filter(!is.na(LocationAbbr)) |>
+  mutate(Data_Value = replace_values(Data_Value, from = "*", to = NA)) |>
+  arrange(SubTopicId)
+```
+
+Turn the data wide by subtopic.
+
+```{r}
+longdata |>
+  select(-c("SubTopicId")) |>
+  pivot_wider(names_from = SubTopic, values_from = Data_Value)
+```
+
+Convert variables to numeric or factors, give variables nice names, compute a few additional variables, and store results.
+
+```{r}
+CDC <- longdata |>
+  select(-c("SubTopicId")) |>
+  pivot_wider(names_from = SubTopic, values_from = Data_Value) |>
+  mutate(across(`Total cycles`:`Total infants born`, as.integer)) |>
+  mutate(across(`Donor egg services`:`Verified lab accreditation`, as.factor)) |>
+  mutate(`Clinic Status` = as.factor(`Clinic Status`)) |>
+  mutate(Year = as.factor(Year)) |>
+  rename(`State Abbreviation` = LocationAbbr,
+          State = LocationDesc,
+          `Facility Name` = FacilityName,
+          `Medical Director` = MedicalDirector,
+          `Zip Code` = Zipcode) |>
+  mutate(`Ratio of Pregnancies to Total cycles` = 
+           if_else((`Total cycles` > 0), 
+                   Pregnancies / `Total cycles`, NA),
+         `Ratio of Deliveries to Pregnancies` = 
+           if_else((Pregnancies > 0),
+                   Deliveries / Pregnancies, NA),
+         `Ratio of Total infants born to Deliveries` = 
+           if_else((Deliveries > 0),
+                   `Total infants born` / Deliveries, NA))
+
+#view results
+CDC
+
+CDC |>
+  select(`Total cycles`:`Total infants born`) #for testing
+
+CDC |>
+  select(`Donor egg services`:`Verified lab accreditation`) #for testing
+
+str(CDC)
+
+#Save to rds file
+write_rds(CDC, "data/Cleaned CDC data.rds")
+```
+
+## Modeling
+
+### Training/Testing Split
+
+### Classification or Regression Tree
+
+### Random Forest
+
+### Final Model Selection
