@@ -13,7 +13,7 @@ For this project, we will be looking at CDC data about Assisted Reproductive Tec
 - [2021 data](https://data.cdc.gov/Assisted-Reproductive-Technology-ART-/2021-Final-Assisted-Reproductive-Technology-ART-Se/ui6g-vumy/about_data)
 - [2022 data](https://data.cdc.gov/Assisted-Reproductive-Technology-ART-/2022-Final-Assisted-Reproductive-Technology-ART-Se/ix4g-rt8v/about_data)
 
-##  Data Preparation
+## Data Preparation
 
 ### Libraries
 
@@ -25,6 +25,7 @@ library(dplyr)
 library(tidymodels)
 library(ranger)
 library(rpart.plot)
+library(ggplot2)
 ```
 
 ### Read in Data
@@ -143,7 +144,23 @@ write_rds(CDC, "data/Cleaned CDC data.rds")
 
 ### Modeling Introduction
 
-For these models, we will be predicting Total Infants Born as the response variable. We will use the log of Total Cycles, Year, and Donated Embryo Services as the predictors.
+For these models, we will be predicting Total Infants Born as the response variable. We will use the log of Total Cycles, Year, and Donated Embryo Services as the predictors. Because the distribution of Total Cycles is heavily skewed to the right, using the log of Total Cycles will allow for a distribution that is closer to a normal distribution.
+
+```{r}
+#graph distribution of total cycles
+ggplot(data = CDC |>
+         drop_na(`Total cycles`)) +
+  geom_density(aes(x = `Total cycles`))
+
+#graph distribution of log of total cycles
+ggplot(data = CDC |>
+         drop_na(`Total cycles`) |>
+         mutate(logCycles = log(`Total cycles`))) +
+  geom_density(aes(x = logCycles))
+```
+
+
+The metric that we will use to evaluate the models is Root Mean Squared Error (RMSE). RMSE is a common metric for numeric predictions and is a good choice because it uses the same units as the target variable (infants born), penalizes large errors (big differences between predicted and actual values), keeps all error terms non-negative, and allows for easy model comparison.
 
 ```{r}
 
@@ -174,6 +191,16 @@ modeldata |>
   pivot_wider(names_from = Year, values_from = count)
 ```
 
+Also look at the median of Total infants born across these categories.
+
+```{r}
+modeldata |>
+  group_by(Year, DonatedEmbryo) |>
+  summarize(medianinfants = median(Infants), .groups = "drop_last") |>
+  pivot_wider(names_from = Year, values_from = medianinfants)
+```
+
+It looks like the total infants born per clinic per year tends to be higher in later years and tends to be higher in clinics with donated embryo services.
 
 ### Training/Testing Split
 
@@ -200,12 +227,18 @@ CV_folds <- vfold_cv(training, 5, strata = stratavar)
 ### Create Recipe
 
 ```{r}
-recipe <- recipe(Infants ~ ., data = training) |> #set total infants born as the outcome
-  update_role(ClinicId, new_role = "ID") |> #ignore ClinicId variable in modeling
-  update_role(stratavar, new_role = "ID") |> #ignore stratavar variable in modeling
-  step_normalize(all_numeric_predictors()) |> #normalize Total cycles
-  step_dummy(all_nominal_predictors()) |> #create dummy variables for factor variables
-  step_interact(terms = ~ starts_with("Year"):starts_with("DonatedEmbryo")) #create interactions
+#set total infants born as the outcome
+recipe <- recipe(Infants ~ ., data = training) |> 
+  #ignore ClinicId variable in modeling
+  update_role(ClinicId, new_role = "ID") |> 
+  #ignore stratavar variable in modeling
+  update_role(stratavar, new_role = "ID") |> 
+  #normalize log of Total cycles
+  step_normalize(all_numeric_predictors()) |> 
+  #create dummy variables for factor variables (year and donated embryo services)
+  step_dummy(all_nominal_predictors()) |> 
+  #create interactions between year and donated embryo services
+  step_interact(terms = ~ starts_with("Year"):starts_with("DonatedEmbryo")) 
 
 #view summary of recipe
 summary(recipe)
@@ -217,8 +250,9 @@ recipe |>
   str()
 ```
 
-
 ### Regression Tree
+
+A regression tree model attempts to split up the predictor space (in this case: log of total cycles, year, and donated embryo services) into regions. For each region, it takes the mean of the outcome variable (in this case, total infants born) to make a prediction. Each split of the predictor space is chosen to minimize the loss function on the training data. The number of splits can be controlled by tuning the `tree_depth` parameter.
 
 ```{r}
 #define model
@@ -261,8 +295,12 @@ reg_tree_final_model <- extract_workflow(reg_tree_final_fit)
 
 ```
 
-
 ### Random Forest
+
+A random forest model is similar to a regression tree model, except that:
+
+- It creates multiple trees from bootstrap samples and averages the results from the multiple trees to make a final prediction.
+- It does not use all predictors at each step. Instead, it considers splits using a random subset of predictors each time.
 
 ```{r}
 #define model
@@ -297,7 +335,6 @@ rand_forest_final_fit |> collect_metrics()
 
 rand_forest_final_model <- extract_workflow(rand_forest_final_fit) 
 ```
-
 
 ### Final Model Selection
 
