@@ -143,20 +143,21 @@ write_rds(CDC, "data/Cleaned CDC data.rds")
 
 ### Modeling Introduction
 
-For these models, we will be predicting Total Infants Born as the response variable. We will use Total Cycles, Year, and Donated Embryo Services as the predictors.
+For these models, we will be predicting Total Infants Born as the response variable. We will use the log of Total Cycles, Year, and Donated Embryo Services as the predictors.
 
 ```{r}
 
 modeldata <- CDC |>
+  #get log of Total Cycles
+  mutate(logCycles = log(`Total cycles`)) |>
   #limit data to variables relevant for modeling
-  select (ClinicId, `Total cycles`, Year, `Donated embryo services`, `Total infants born`) |> 
+  select (ClinicId, logCycles, Year, `Donated embryo services`, `Total infants born`) |> 
   #drop records with missing values
   drop_na(everything()) |> 
   #create variable for strata in data splitting step
   mutate(stratavar = as.factor(paste(Year, `Donated embryo services`, sep = "_"))) |> 
   #rename for easier programming
-  rename(Cycles = `Total cycles`,
-         DonatedEmbryo = `Donated embryo services`,
+  rename(DonatedEmbryo = `Donated embryo services`,
          Infants = `Total infants born`) 
 
 modeldata
@@ -354,3 +355,4 @@ final_rf_model <- rand_forest_final_wkf |>
 final_rf_model
 
 extract_fit_engine(final_rf_model)
+```

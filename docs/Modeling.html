@@ -553,42 +553,43 @@ TOP01
 <h2 class="anchored" data-anchor-id="modeling">Modeling</h2>
 <section id="modeling-introduction" class="level3">
 <h3 class="anchored" data-anchor-id="modeling-introduction">Modeling Introduction</h3>
-<p>For these models, we will be predicting Total Infants Born as the response variable. We will use Total Cycles, Year, and Donated Embryo Services as the predictors.</p>
+<p>For these models, we will be predicting Total Infants Born as the response variable. We will use the log of Total Cycles, Year, and Donated Embryo Services as the predictors.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>modeldata <span class="ot">&lt;-</span> CDC <span class="sc">|&gt;</span></span>
-<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>  <span class="co">#limit data to variables relevant for modeling</span></span>
-<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span> (ClinicId, <span class="st">`</span><span class="at">Total cycles</span><span class="st">`</span>, Year, <span class="st">`</span><span class="at">Donated embryo services</span><span class="st">`</span>, <span class="st">`</span><span class="at">Total infants born</span><span class="st">`</span>) <span class="sc">|&gt;</span> </span>
-<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>  <span class="co">#drop records with missing values</span></span>
-<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">drop_na</span>(<span class="fu">everything</span>()) <span class="sc">|&gt;</span> </span>
-<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>  <span class="co">#create variable for strata in data splitting step</span></span>
-<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">stratavar =</span> <span class="fu">as.factor</span>(<span class="fu">paste</span>(Year, <span class="st">`</span><span class="at">Donated embryo services</span><span class="st">`</span>, <span class="at">sep =</span> <span class="st">"_"</span>))) <span class="sc">|&gt;</span> </span>
-<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>  <span class="co">#rename for easier programming</span></span>
-<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">Cycles =</span> <span class="st">`</span><span class="at">Total cycles</span><span class="st">`</span>,</span>
-<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a>         <span class="at">DonatedEmbryo =</span> <span class="st">`</span><span class="at">Donated embryo services</span><span class="st">`</span>,</span>
-<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a>         <span class="at">Infants =</span> <span class="st">`</span><span class="at">Total infants born</span><span class="st">`</span>) </span>
-<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb39-13"><a href="#cb39-13" aria-hidden="true" tabindex="-1"></a>modeldata</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>  <span class="co">#get log of Total Cycles</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">logCycles =</span> <span class="fu">log</span>(<span class="st">`</span><span class="at">Total cycles</span><span class="st">`</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>  <span class="co">#limit data to variables relevant for modeling</span></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span> (ClinicId, logCycles, Year, <span class="st">`</span><span class="at">Donated embryo services</span><span class="st">`</span>, <span class="st">`</span><span class="at">Total infants born</span><span class="st">`</span>) <span class="sc">|&gt;</span> </span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>  <span class="co">#drop records with missing values</span></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">drop_na</span>(<span class="fu">everything</span>()) <span class="sc">|&gt;</span> </span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>  <span class="co">#create variable for strata in data splitting step</span></span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">stratavar =</span> <span class="fu">as.factor</span>(<span class="fu">paste</span>(Year, <span class="st">`</span><span class="at">Donated embryo services</span><span class="st">`</span>, <span class="at">sep =</span> <span class="st">"_"</span>))) <span class="sc">|&gt;</span> </span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a>  <span class="co">#rename for easier programming</span></span>
+<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">DonatedEmbryo =</span> <span class="st">`</span><span class="at">Donated embryo services</span><span class="st">`</span>,</span>
+<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a>         <span class="at">Infants =</span> <span class="st">`</span><span class="at">Total infants born</span><span class="st">`</span>) </span>
+<span id="cb39-13"><a href="#cb39-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-14"><a href="#cb39-14" aria-hidden="true" tabindex="-1"></a>modeldata</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 1,338 × 6
-   ClinicId Cycles Year  DonatedEmbryo Infants stratavar
-      &lt;dbl&gt;  &lt;int&gt; &lt;fct&gt; &lt;fct&gt;           &lt;int&gt; &lt;fct&gt;    
- 1      383    376 2020  No                 94 2020_No  
- 2       96    420 2020  Yes                98 2020_Yes 
- 3      150    169 2020  Yes                27 2020_Yes 
- 4      507    740 2020  No                167 2020_No  
- 5      289    140 2020  No                 38 2020_No  
- 6      356     71 2020  Yes                22 2020_Yes 
- 7      112    354 2020  No                 94 2020_No  
- 8       54   2010 2020  No                453 2020_No  
- 9      493     44 2020  No                 26 2020_No  
-10       50   3388 2020  Yes               928 2020_Yes 
+   ClinicId logCycles Year  DonatedEmbryo Infants stratavar
+      &lt;dbl&gt;     &lt;dbl&gt; &lt;fct&gt; &lt;fct&gt;           &lt;int&gt; &lt;fct&gt;    
+ 1      383      5.93 2020  No                 94 2020_No  
+ 2       96      6.04 2020  Yes                98 2020_Yes 
+ 3      150      5.13 2020  Yes                27 2020_Yes 
+ 4      507      6.61 2020  No                167 2020_No  
+ 5      289      4.94 2020  No                 38 2020_No  
+ 6      356      4.26 2020  Yes                22 2020_Yes 
+ 7      112      5.87 2020  No                 94 2020_No  
+ 8       54      7.61 2020  No                453 2020_No  
+ 9      493      3.78 2020  No                 26 2020_No  
+10       50      8.13 2020  Yes               928 2020_Yes 
 # ℹ 1,328 more rows</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(modeldata)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>tibble [1,338 × 6] (S3: tbl_df/tbl/data.frame)
  $ ClinicId     : num [1:1338] 383 96 150 507 289 356 112 54 493 50 ...
- $ Cycles       : int [1:1338] 376 420 169 740 140 71 354 2010 44 3388 ...
+ $ logCycles    : num [1:1338] 5.93 6.04 5.13 6.61 4.94 ...
  $ Year         : Factor w/ 3 levels "2020","2021",..: 1 1 1 1 1 1 1 1 1 1 ...
  $ DonatedEmbryo: Factor w/ 2 levels "No","Yes": 1 2 2 1 1 2 1 1 1 2 ...
  $ Infants      : int [1:1338] 94 98 27 167 38 22 94 453 26 928 ...
@@ -624,36 +625,36 @@ TOP01
 <span id="cb45-8"><a href="#cb45-8" aria-hidden="true" tabindex="-1"></a>training</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 933 × 6
-   ClinicId Cycles Year  DonatedEmbryo Infants stratavar
-      &lt;dbl&gt;  &lt;int&gt; &lt;fct&gt; &lt;fct&gt;           &lt;int&gt; &lt;fct&gt;    
- 1      289    140 2020  No                 38 2020_No  
- 2      112    354 2020  No                 94 2020_No  
- 3      827    184 2020  No                 44 2020_No  
- 4      123    582 2020  No                179 2020_No  
- 5      275   3230 2020  No                792 2020_No  
- 6      224     56 2020  No                 12 2020_No  
- 7      817    210 2020  No                 30 2020_No  
- 8      129    105 2020  No                 30 2020_No  
- 9      708   1582 2020  No                287 2020_No  
-10      720   1505 2020  No                409 2020_No  
+   ClinicId logCycles Year  DonatedEmbryo Infants stratavar
+      &lt;dbl&gt;     &lt;dbl&gt; &lt;fct&gt; &lt;fct&gt;           &lt;int&gt; &lt;fct&gt;    
+ 1      289      4.94 2020  No                 38 2020_No  
+ 2      112      5.87 2020  No                 94 2020_No  
+ 3      827      5.21 2020  No                 44 2020_No  
+ 4      123      6.37 2020  No                179 2020_No  
+ 5      275      8.08 2020  No                792 2020_No  
+ 6      224      4.03 2020  No                 12 2020_No  
+ 7      817      5.35 2020  No                 30 2020_No  
+ 8      129      4.65 2020  No                 30 2020_No  
+ 9      708      7.37 2020  No                287 2020_No  
+10      720      7.32 2020  No                409 2020_No  
 # ℹ 923 more rows</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="co">#view testing set</span></span>
 <span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>testing</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 405 × 6
-   ClinicId Cycles Year  DonatedEmbryo Infants stratavar
-      &lt;dbl&gt;  &lt;int&gt; &lt;fct&gt; &lt;fct&gt;           &lt;int&gt; &lt;fct&gt;    
- 1      383    376 2020  No                 94 2020_No  
- 2      150    169 2020  Yes                27 2020_Yes 
- 3      507    740 2020  No                167 2020_No  
- 4      356     71 2020  Yes                22 2020_Yes 
- 5       54   2010 2020  No                453 2020_No  
- 6      493     44 2020  No                 26 2020_No  
- 7      512    138 2020  Yes                27 2020_Yes 
- 8      705   1658 2020  Yes               683 2020_Yes 
- 9      416   8710 2020  Yes              2551 2020_Yes 
-10      714    293 2020  Yes                49 2020_Yes 
+   ClinicId logCycles Year  DonatedEmbryo Infants stratavar
+      &lt;dbl&gt;     &lt;dbl&gt; &lt;fct&gt; &lt;fct&gt;           &lt;int&gt; &lt;fct&gt;    
+ 1      383      5.93 2020  No                 94 2020_No  
+ 2      150      5.13 2020  Yes                27 2020_Yes 
+ 3      507      6.61 2020  No                167 2020_No  
+ 4      356      4.26 2020  Yes                22 2020_Yes 
+ 5       54      7.61 2020  No                453 2020_No  
+ 6      493      3.78 2020  No                 26 2020_No  
+ 7      512      4.93 2020  Yes                27 2020_Yes 
+ 8      705      7.41 2020  Yes               683 2020_Yes 
+ 9      416      9.07 2020  Yes              2551 2020_Yes 
+10      714      5.68 2020  Yes                49 2020_Yes 
 # ℹ 395 more rows</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="co">#create folds for cross-validation split</span></span>
@@ -677,7 +678,7 @@ TOP01
   variable      type      role      source  
   &lt;chr&gt;         &lt;list&gt;    &lt;chr&gt;     &lt;chr&gt;   
 1 ClinicId      &lt;chr [2]&gt; ID        original
-2 Cycles        &lt;chr [2]&gt; predictor original
+2 logCycles     &lt;chr [2]&gt; predictor original
 3 Year          &lt;chr [3]&gt; predictor original
 4 DonatedEmbryo &lt;chr [3]&gt; predictor original
 5 stratavar     &lt;chr [3]&gt; ID        original
@@ -691,7 +692,7 @@ TOP01
 <div class="cell-output cell-output-stdout">
 <pre><code>tibble [933 × 9] (S3: tbl_df/tbl/data.frame)
  $ ClinicId                      : num [1:933] 289 112 827 123 275 224 817 129 708 720 ...
- $ Cycles                        : num [1:933] -0.598 -0.416 -0.561 -0.222 2.034 ...
+ $ logCycles                     : num [1:933] -1.091 -0.255 -0.845 0.193 1.737 ...
  $ stratavar                     : Factor w/ 6 levels "2020_No","2020_Yes",..: 1 1 1 1 1 1 1 1 1 1 ...
  $ Infants                       : int [1:933] 38 94 44 179 792 12 30 30 287 409 ...
  $ Year_X2021                    : num [1:933] 0 0 0 0 0 0 0 0 0 0 ...
@@ -783,18 +784,18 @@ TOP01
 <pre><code># A tibble: 12 × 7
     mtry .metric .estimator    mean     n std_err .config        
    &lt;int&gt; &lt;chr&gt;   &lt;chr&gt;        &lt;dbl&gt; &lt;int&gt;   &lt;dbl&gt; &lt;chr&gt;          
- 1     1 rmse    standard   213.        5 36.6    pre0_mod1_post0
- 2     1 rsq     standard     0.703     5  0.0331 pre0_mod1_post0
- 3     2 rmse    standard   157.        5 34.2    pre0_mod2_post0
- 4     2 rsq     standard     0.811     5  0.0368 pre0_mod2_post0
- 5     3 rmse    standard   123.        5 30.4    pre0_mod3_post0
- 6     3 rsq     standard     0.848     5  0.0333 pre0_mod3_post0
- 7     4 rmse    standard   106.        5 25.2    pre0_mod4_post0
- 8     4 rsq     standard     0.866     5  0.0273 pre0_mod4_post0
- 9     5 rmse    standard   100.0       5 21.6    pre0_mod5_post0
-10     5 rsq     standard     0.870     5  0.0237 pre0_mod5_post0
-11     6 rmse    standard    98.1       5 18.3    pre0_mod6_post0
-12     6 rsq     standard     0.871     5  0.0231 pre0_mod6_post0</code></pre>
+ 1     1 rmse    standard   213.        5 36.7    pre0_mod1_post0
+ 2     1 rsq     standard     0.704     5  0.0338 pre0_mod1_post0
+ 3     2 rmse    standard   156.        5 34.3    pre0_mod2_post0
+ 4     2 rsq     standard     0.812     5  0.0382 pre0_mod2_post0
+ 5     3 rmse    standard   122.        5 30.8    pre0_mod3_post0
+ 6     3 rsq     standard     0.850     5  0.0347 pre0_mod3_post0
+ 7     4 rmse    standard   105.        5 25.6    pre0_mod4_post0
+ 8     4 rsq     standard     0.867     5  0.0275 pre0_mod4_post0
+ 9     5 rmse    standard    99.2       5 21.8    pre0_mod5_post0
+10     5 rsq     standard     0.871     5  0.0237 pre0_mod5_post0
+11     6 rmse    standard    97.9       5 18.4    pre0_mod6_post0
+12     6 rsq     standard     0.871     5  0.0230 pre0_mod6_post0</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="co">#select best model</span></span>
 <span id="cb65-2"><a href="#cb65-2" aria-hidden="true" tabindex="-1"></a>rand_forest_best <span class="ot">&lt;-</span> <span class="fu">select_best</span>(rand_forest_fits, <span class="at">metric =</span> <span class="st">"rmse"</span>)</span>
@@ -821,8 +822,8 @@ TOP01
 <pre><code># A tibble: 2 × 4
   .metric .estimator .estimate .config        
   &lt;chr&gt;   &lt;chr&gt;          &lt;dbl&gt; &lt;chr&gt;          
-1 rmse    standard     101.    pre0_mod0_post0
-2 rsq     standard       0.929 pre0_mod0_post0</code></pre>
+1 rmse    standard     100.    pre0_mod0_post0
+2 rsq     standard       0.930 pre0_mod0_post0</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb71"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a>rand_forest_final_model <span class="ot">&lt;-</span> <span class="fu">extract_workflow</span>(rand_forest_final_fit) </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -847,8 +848,8 @@ TOP01
   &lt;chr&gt;   &lt;chr&gt;          &lt;dbl&gt; &lt;chr&gt;           &lt;chr&gt;          
 1 rmse    standard     113.    pre0_mod0_post0 Regression Tree
 2 rsq     standard       0.915 pre0_mod0_post0 Regression Tree
-3 rmse    standard     101.    pre0_mod0_post0 Random Forest  
-4 rsq     standard       0.929 pre0_mod0_post0 Random Forest  </code></pre>
+3 rmse    standard     100.    pre0_mod0_post0 Random Forest  
+4 rsq     standard       0.930 pre0_mod0_post0 Random Forest  </code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb75"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="co">#plot of final tree for regression tree model</span></span>
 <span id="cb75-2"><a href="#cb75-2" aria-hidden="true" tabindex="-1"></a>reg_tree_final_model <span class="sc">|&gt;</span></span>
@@ -892,9 +893,59 @@ TOP01
 </div>
 </div>
 <p>The random forest model is the overall winner. Fit to the entire data set.</p>
-<p>final_rf_model &lt;- rand_forest_final_wkf |&gt; fit(data = modeldata)</p>
-<p>final_rf_model</p>
-<p>extract_fit_engine(final_rf_model)</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb77"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a>final_rf_model <span class="ot">&lt;-</span> rand_forest_final_wkf <span class="sc">|&gt;</span></span>
+<span id="cb77-2"><a href="#cb77-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">fit</span>(<span class="at">data =</span> modeldata)</span>
+<span id="cb77-3"><a href="#cb77-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb77-4"><a href="#cb77-4" aria-hidden="true" tabindex="-1"></a>final_rf_model</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>══ Workflow [trained] ══════════════════════════════════════════════════════════
+Preprocessor: Recipe
+Model: rand_forest()
+
+── Preprocessor ────────────────────────────────────────────────────────────────
+3 Recipe Steps
+
+• step_normalize()
+• step_dummy()
+• step_interact()
+
+── Model ───────────────────────────────────────────────────────────────────────
+Ranger result
+
+Call:
+ ranger::ranger(x = maybe_data_frame(x), y = y, mtry = min_cols(~6L,      x), importance = "impurity", num.threads = 1, verbose = FALSE,      seed = sample.int(10^5, 1)) 
+
+Type:                             Regression 
+Number of trees:                  500 
+Sample size:                      1338 
+Number of independent variables:  6 
+Mtry:                             6 
+Target node size:                 5 
+Variable importance mode:         impurity 
+Splitrule:                        variance 
+OOB prediction error (MSE):       8981.463 
+R squared (OOB):                  0.9064513 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb79"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="fu">extract_fit_engine</span>(final_rf_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Ranger result
+
+Call:
+ ranger::ranger(x = maybe_data_frame(x), y = y, mtry = min_cols(~6L,      x), importance = "impurity", num.threads = 1, verbose = FALSE,      seed = sample.int(10^5, 1)) 
+
+Type:                             Regression 
+Number of trees:                  500 
+Sample size:                      1338 
+Number of independent variables:  6 
+Mtry:                             6 
+Target node size:                 5 
+Variable importance mode:         impurity 
+Splitrule:                        variance 
+OOB prediction error (MSE):       8981.463 
+R squared (OOB):                  0.9064513 </code></pre>
+</div>
+</div>
 
 
 </section>
