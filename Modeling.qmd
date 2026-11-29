@@ -5,7 +5,7 @@ date: 12/3/2026
 format: html
 ---
 
-## Introduction
+## Data Introduction
 
 For this project, we will be looking at CDC data about Assisted Reproductive Technology (ART). This data provides information about fertility clinics across the United States in the years 2020-2022. Links to download each year of the data are provided below:
 
@@ -13,7 +13,7 @@ For this project, we will be looking at CDC data about Assisted Reproductive Tec
 - [2021 data](https://data.cdc.gov/Assisted-Reproductive-Technology-ART-/2021-Final-Assisted-Reproductive-Technology-ART-Se/ui6g-vumy/about_data)
 - [2022 data](https://data.cdc.gov/Assisted-Reproductive-Technology-ART-/2022-Final-Assisted-Reproductive-Technology-ART-Se/ix4g-rt8v/about_data)
 
-##  Data Cleaning
+##  Data Preparation
 
 ### Libraries
 
@@ -22,6 +22,8 @@ First, load in all required libraries.
 ```{r}
 library(tidyverse)
 library(dplyr)
+library(tidymodels)
+library(ranger)
 ```
 
 ### Read in Data
@@ -138,9 +140,125 @@ write_rds(CDC, "data/Cleaned CDC data.rds")
 
 ## Modeling
 
+### Modeling Introduction
+
+For these models, we will be predicting Total Infants Born as the response variable. We will use Total Cycles, Year, and Donated Embryo Services as the predictors.
+
+```{r}
+
+modeldata <- CDC |>
+  #limit data to variables relevant for modeling
+  select (ClinicId, `Total cycles`, Year, `Donated embryo services`, `Total infants born`) |> 
+  #drop records with missing values
+  drop_na(everything()) |> 
+  #create variable for strata in data splitting step
+  mutate(stratavar = as.factor(paste(Year, `Donated embryo services`, sep = "_"))) |> 
+  #rename for easier programming
+  rename(Cycles = `Total cycles`,
+         DonatedEmbryo = `Donated embryo services`,
+         Infants = `Total infants born`) 
+
+modeldata
+
+str(modeldata)
+```
+
+Take a quick look at the frequency of our factor predictor variables: Year and Donated Embryo Services.
+
+```{r}
+modeldata |>
+  group_by(Year, DonatedEmbryo) |>
+  summarize(count = n(), .groups = "drop_last") |>
+  pivot_wider(names_from = Year, values_from = count)
+```
+
+
 ### Training/Testing Split
 
-### Classification or Regression Tree
+Split the data into a training and testing set (70/30 split), stratified by Year and Donated Embryo Services. On the training set, create a 5-fold CV split.
+
+```{r}
+set.seed(10)
+
+split <- rsample::initial_split(modeldata, prop = 0.70, strata = stratavar)
+training <- training(split)
+testing <- testing(split)
+
+#view training set
+training
+
+#view testing set
+testing
+
+#create folds for cross-validation split
+CV_folds <- vfold_cv(training, 5, strata = stratavar)
+
+```
+
+### Create Recipe
+
+```{r}
+recipe <- recipe(Infants ~ ., data = training) |> #set total infants born as the outcome
+  update_role(ClinicId, new_role = "ID") |> #ignore ClinicId variable in modeling
+  update_role(stratavar, new_role = "ID") |> #ignore stratavar variable in modeling
+  step_normalize(all_numeric_predictors()) |> #normalize Total cycles
+  step_dummy(all_nominal_predictors()) |> #create dummy variables for factor variables
+  step_interact(terms = ~ starts_with("Year"):starts_with("DonatedEmbryo")) #create interactions
+
+#view summary of recipe
+summary(recipe)
+
+#view structure of data set with recipe applied
+recipe |>
+  prep(training) |>
+  bake(training) |>
+  str()
+```
+
+
+### Regression Tree
+
+```{r}
+#define model
+reg_tree_mod <- decision_tree(tree_depth = tune(),
+                          min_n = 20,
+                          cost_complexity = tune())|>
+  set_engine("rpart")|>
+  set_mode("regression")
+
+#add model & recipe to workflow
+reg_tree_wkf <- workflow()|>
+  add_recipe(recipe)|>
+  add_model(reg_tree_mod)
+
+reg_tree_grid <- grid_regular(cost_complexity(),
+                          tree_depth(),
+                          levels = c(10, 5))
+
+#fit & tune tree
+reg_tree_fits <- reg_tree_wkf |> 
+  tune_grid(resamples = CV_folds,
+            grid = reg_tree_grid)
+
+#select best model
+reg_tree_best <- select_best(reg_tree_fits, metric = "rmse")
+cat("=== Best Regression Tree Parameters ===")
+reg_tree_best
+
+#fit to entire training set
+
+reg_tree_final_wkf <- reg_tree_wkf |>
+  finalize_workflow(reg_tree_best)
+
+reg_tree_final_fit <- reg_tree_final_wkf |>
+  last_fit(split)
+
+reg_tree_final_fit |> collect_metrics()
+
+reg_tree_final_model <- extract_workflow(reg_tree_final_fit) 
+
+```
+
 
 ### Random Forest
 
