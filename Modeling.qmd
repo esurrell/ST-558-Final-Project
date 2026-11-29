@@ -24,6 +24,7 @@ library(tidyverse)
 library(dplyr)
 library(tidymodels)
 library(ranger)
+library(rpart.plot)
 ```
 
 ### Read in Data
@@ -298,3 +299,58 @@ rand_forest_final_model <- extract_workflow(rand_forest_final_fit)
 
 
 ### Final Model Selection
+
+Predict test data set values.
+
+```{r}
+reg_preds <- collect_predictions(reg_tree_final_fit)
+rf_preds <- collect_predictions(rand_forest_final_fit)
+```
+
+Summarize model performance.
+
+```{r}
+#metrics on final fits
+bind_rows(
+  collect_metrics(reg_tree_final_fit) |> mutate(Model = "Regression Tree"),
+  collect_metrics(rand_forest_final_fit) |> mutate(Model = "Random Forest")
+)
+
+#plot of final tree for regression tree model
+reg_tree_final_model |>
+  extract_fit_engine() |>
+  rpart.plot::rpart.plot(roundint = FALSE)
+
+#random forest variable importance plot
+rf_model <- rand_forest_final_model |>
+  extract_fit_parsnip() |>
+  extract_fit_engine()
+
+tibble(
+  term = names(rf_model$variable.importance),
+  value = rf_model$variable.importance
+) |>
+  arrange(desc(value)) |>
+  ggplot(aes(
+    x = reorder(term, value),
+    y = value
+  )) +
+  geom_col(fill = "forestgreen") +
+  coord_flip() +
+  labs(
+    title = "Random Forest Variable Importance",
+    x = "Variable",
+    y = "Importance"
+  ) +
+  theme_minimal()
+```
+
+The random forest model is the overall winner. Fit to the entire data set.
+
+```{r}
+final_rf_model <- rand_forest_final_wkf |>
+  fit(data = modeldata)
+
+final_rf_model
+
+extract_fit_engine(final_rf_model)
