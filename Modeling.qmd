@@ -262,4 +262,39 @@ reg_tree_final_model <- extract_workflow(reg_tree_final_fit)
 
 ### Random Forest
 
+```{r}
+#define model
+rand_forest_mod <- rand_forest(mtry = tune()) |>
+  set_engine("ranger", importance = "impurity") |>
+  set_mode("regression")
+
+#add model & recipe to workflow
+rand_forest_wkf <- workflow()|>
+  add_recipe(recipe)|>
+  add_model(rand_forest_mod)
+
+#fit & tune tree
+rand_forest_fits <- rand_forest_wkf |> 
+  tune_grid(resamples = CV_folds,
+            grid = 10)
+collect_metrics(rand_forest_fits)
+
+#select best model
+rand_forest_best <- select_best(rand_forest_fits, metric = "rmse")
+cat("=== Best Random Forest Parameters ===")
+rand_forest_best
+
+#fit to entire training set
+rand_forest_final_wkf <- rand_forest_wkf |>
+  finalize_workflow(rand_forest_best)
+
+rand_forest_final_fit <- rand_forest_final_wkf |>
+  last_fit(split)
+
+rand_forest_final_fit |> collect_metrics()
+
+rand_forest_final_model <- extract_workflow(rand_forest_final_fit) 
+```
+
+
 ### Final Model Selection
