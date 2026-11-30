@@ -144,7 +144,11 @@ write_rds(CDC, "data/Cleaned CDC data.rds")
 
 ### Modeling Introduction
 
-For these models, we will be predicting Total Infants Born as the response variable. We will use the log of Total Cycles, Year, and Donated Embryo Services as the predictors. Because the distribution of Total Cycles is heavily skewed to the right, using the log of Total Cycles will allow for a distribution that is closer to a normal distribution.
+For these models, we will be predicting Total Infants Born as the response variable. Total Infants Born is one metric fertility clinics might use to evaluate the success of the clinic's treatments.
+
+We will use the log of Total Cycles, Year, and Donated Embryo Services as the predictors.
+
+Because the distribution of Total Cycles is heavily skewed to the right, using the log of Total Cycles will allow for a distribution that is closer to a normal distribution.
 
 ```{r}
 #graph distribution of total cycles
@@ -158,9 +162,7 @@ ggplot(data = CDC |>
          mutate(logCycles = log(`Total cycles`))) +
   geom_density(aes(x = logCycles))
 ```
-
-
-The metric that we will use to evaluate the models is Root Mean Squared Error (RMSE). RMSE is a common metric for numeric predictions and is a good choice because it uses the same units as the target variable (infants born), penalizes large errors (big differences between predicted and actual values), keeps all error terms non-negative, and allows for easy model comparison.
+Final cleaning of data to use in the model:
 
 ```{r}
 
@@ -191,7 +193,7 @@ modeldata |>
   pivot_wider(names_from = Year, values_from = count)
 ```
 
-Also look at the median of Total infants born across these categories.
+It looks like there is a reasonable division of data points between these groups. We'll also look at the median of Total infants born across these categories:
 
 ```{r}
 modeldata |>
@@ -201,6 +203,8 @@ modeldata |>
 ```
 
 It looks like the total infants born per clinic per year tends to be higher in later years and tends to be higher in clinics with donated embryo services.
+
+The metric that we will use to evaluate the models is Root Mean Squared Error (RMSE). RMSE is a common metric for numeric predictions and is a good choice because it uses the same units as the target variable (infants born), penalizes large errors (big differences between predicted and actual values), keeps all error terms non-negative, and allows for easy model comparison.
 
 ### Training/Testing Split
 

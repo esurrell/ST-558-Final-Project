@@ -554,7 +554,9 @@ TOP01
 <h2 class="anchored" data-anchor-id="modeling">Modeling</h2>
 <section id="modeling-introduction" class="level3">
 <h3 class="anchored" data-anchor-id="modeling-introduction">Modeling Introduction</h3>
-<p>For these models, we will be predicting Total Infants Born as the response variable. We will use the log of Total Cycles, Year, and Donated Embryo Services as the predictors. Because the distribution of Total Cycles is heavily skewed to the right, using the log of Total Cycles will allow for a distribution that is closer to a normal distribution.</p>
+<p>For these models, we will be predicting Total Infants Born as the response variable. Total Infants Born is one metric fertility clinics might use to evaluate the success of the clinic’s treatments.</p>
+<p>We will use the log of Total Cycles, Year, and Donated Embryo Services as the predictors.</p>
+<p>Because the distribution of Total Cycles is heavily skewed to the right, using the log of Total Cycles will allow for a distribution that is closer to a normal distribution.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="co">#graph distribution of total cycles</span></span>
 <span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(<span class="at">data =</span> CDC <span class="sc">|&gt;</span></span>
@@ -580,7 +582,7 @@ TOP01
 </div>
 </div>
 </div>
-<p>The metric that we will use to evaluate the models is Root Mean Squared Error (RMSE). RMSE is a common metric for numeric predictions and is a good choice because it uses the same units as the target variable (infants born), penalizes large errors (big differences between predicted and actual values), keeps all error terms non-negative, and allows for easy model comparison.</p>
+<p>Final cleaning of data to use in the model:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>modeldata <span class="ot">&lt;-</span> CDC <span class="sc">|&gt;</span></span>
 <span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  <span class="co">#get log of Total Cycles</span></span>
@@ -637,7 +639,7 @@ TOP01
 2 Yes              281    271    274</code></pre>
 </div>
 </div>
-<p>Also look at the median of Total infants born across these categories.</p>
+<p>It looks like there is a reasonable division of data points between these groups. We’ll also look at the median of Total infants born across these categories:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>modeldata <span class="sc">|&gt;</span></span>
 <span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(Year, DonatedEmbryo) <span class="sc">|&gt;</span></span>
@@ -652,6 +654,7 @@ TOP01
 </div>
 </div>
 <p>It looks like the total infants born per clinic per year tends to be higher in later years and tends to be higher in clinics with donated embryo services.</p>
+<p>The metric that we will use to evaluate the models is Root Mean Squared Error (RMSE). RMSE is a common metric for numeric predictions and is a good choice because it uses the same units as the target variable (infants born), penalizes large errors (big differences between predicted and actual values), keeps all error terms non-negative, and allows for easy model comparison.</p>
 </section>
 <section id="trainingtesting-split" class="level3">
 <h3 class="anchored" data-anchor-id="trainingtesting-split">Training/Testing Split</h3>
