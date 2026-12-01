@@ -58,3 +58,65 @@ final_rf_model <- rand_forest_wkf |>
   fit(data = modeldata)
 
 ### Create API Endpoints ###
+
+#find default values for pred endpoint
+default_logcycles <- mean(modeldata$logCycles)
+default_cycles <- exp(default_logcycles) #undo the natural log
+default_year <- names(which.max(table(modeldata$Year)))
+default_DonatedEmbryo <- names(which.max(table(modeldata$DonatedEmbryo)))
+
+#begin API
+#* @apiTitle Fertility Clinics in the United States 2020 - 2022
+#* @apiDescription Using CDC data about Assisted Reproductive Technology (ART), available at data.cdc.gov. Predict total infants born in one fertility clinic in one year based on year, total cycles in that year, and whether the clinic offers donated embryo services.
+
+#create pred endpoint
+#* Predict total infants born in one clinic in one year.
+#* @param Cycles Total cycles for that clinic in that year.
+#* @param Year Year (2020, 2021, or 2022).
+#* @param DonatedEmbryo "Yes" if the clinic offers donated embryo services. "No" if not.
+#* @get /pred
+function(Cycles = default_cycles,
+         Year = default_year,
+         DonatedEmbryo = default_DonatedEmbryo){
+  
+  if (!(Year %in% c("2020", "2021", "2022"))){
+    "ERROR: Year must be 2020, 2021, or 2022."
+  }
+  else if (!(DonatedEmbryo %in% c("Yes", "No"))){
+    "ERROR: DonatedEmbryo must be Yes or No"
+  }
+  else {
+    predict(final_rf_model,
+            new_data = data.frame(
+              ClinicId = 0, #ID variable, does not matter for the prediction
+              logCycles = log(as.numeric(Cycles)),
+              Year = Year,
+              DonatedEmbryo = DonatedEmbryo,
+              stratavar = paste(Year, DonatedEmbryo, sep = "_") #ID variable, does not matter for the prediction
+            )
+    )
+  }
+  
+}
+
+#EXAMPLES:
+
+#http://127.0.0.1:18837/pred?Cycles=470.7235&Year=2022&DonatedEmbryo=Yes
+#http://127.0.0.1:18837/pred?Cycles=300&Year=2020&DonatedEmbryo=Yes
+#http://127.0.0.1:18837/pred?Cycles=500&Year=2022&DonatedEmbryo=No
+
+#EXAMPLES WITH INVALID INPUTS:
+
+#http://127.0.0.1:18837/pred?Cycles=470.7235&Year=2019&DonatedEmbryo=Yes
+#http://127.0.0.1:18837/pred?Cycles=300&Year=2020&DonatedEmbryo=Y
+
+#create info endpoint
+#* @get /info
+function(){
+  list(name = "Emily Surrell",
+       page = "https://esurrell.github.io/ST-558-Final-Project/Modeling.html")
+}
+
+#EXAMPLE:
+
+#http://127.0.0.1:18837/info
