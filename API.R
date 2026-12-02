@@ -3,7 +3,6 @@ library(tidyverse)
 library(dplyr)
 library(tidymodels)
 library(ranger)
-library(rpart.plot)
 library(plumber)
 
 #read in cleaned data
